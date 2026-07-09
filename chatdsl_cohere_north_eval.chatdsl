@@ -1,0 +1,118 @@
+# chatdsl_cohere_north_eval.chatdsl
+# Usage: /script chatdsl_cohere_north_eval.chatdsl x="/Users/jon2allen/projects/git_stress" y="cohere_north" z="/Users/jon2allen/projects/git_stress_eval/eval_output.txt"
+
+# Parameter mapping and defaults
+if ${x} != "" then set target_repo = ${x}
+if ${target_repo} == "" then set target_repo = "/Users/jon2allen/projects/git_stress"
+
+if ${y} != "" then set target_model = ${y}
+if ${target_model} == "" then set target_model = "cohere_north"
+
+set eval_dir = "/Users/jon2allen/projects/git_stress_eval"
+
+set output_name = "eval_output.txt"
+if ${z} != "" then set output_name = ${z}
+
+# If the user passed the full path of the default log, use it, otherwise prefix relative names with eval_dir
+if ${output_name} == "/Users/jon2allen/projects/git_stress_eval/eval_output.txt" then set output_log = "/Users/jon2allen/projects/git_stress_eval/eval_output.txt"
+if ${output_log} == "" then set output_log = "${eval_dir}/${output_name}"
+
+/echo "Starting Evaluation of ${target_repo} using model ${target_model}..."
+/logging start
+# Setup Chatybot options
+/model ${target_model}
+/effort high
+/tool auto on
+/system You are a precise assistant. When using tools, output ONLY valid JSON tool calls. Do not explain your steps, reflect on the tool loop state, or write conversational text.
+/temp 0.3.
+/streaming on 
+
+
+
+# Setup output log files for each step
+set step1_log = "${output_log}.step1"
+set step2_log = "${output_log}.step2"
+set step3_log = "${output_log}.step3"
+set step4_log = "${output_log}.step4"
+
+# 1. Analyze target repository on active branch (blockchain-non-oo)
+/echo "Step 1: Listing files and checking git status..."
+/multiline
+Please list the files in the repository located at ${target_repo}, report the current git branch, and read the contents of the main implementation file `blockchain_non_oo.pas`.
+;;
+/multiline
+/save ${step1_log}
+
+# 2. Analyze repository on blockchain-oo branch
+/echo "Step 2: Checking out blockchain-oo and listing files..."
+/multiline
+Please do the commands to check out the branch 'blockchain-oo' inside the repository at ${target_repo}, list its files, check its git log history, and read the contents of the main implementation file `blockchain_oo.pas`.
+;;
+/multiline
+/save ${step2_log}
+
+# 3. Analyze repository on blockchain-non-oo-generic branch
+/echo "Step 3: Checking out blockchain-non-oo-generic and checking history..."
+/multiline
+Please do the commands to check out the branch 'blockchain-non-oo-generic' inside the repository at ${target_repo}, list its files, explain the difference in file structure compared to the other branches, and read the contents of the main implementation file `blockchain_non_oo_generic.pas`.
+;;
+/multiline
+/save ${step3_log} 
+
+/filebank1 ${step1_log}
+/filebank2 ${step2_log}
+/filebank3 ${step3_log}
+
+# 4. Final summary and verification
+/echo "Step 4: Creating a consolidated summary report..."
+/multiline
+Compare all the branches you analyzed in ${target_repo} (blockchain-non-oo, blockchain-oo, and blockchain-non-oo-generic). Summarize:
+1. What architectural and programming styles each branch implements.
+2. Where the intentional validation flaws are located in the files.
+
+information here:
+
+{filebank1}
+
+---
+
+{filebank2}
+
+---
+{filebank3}
+;;
+/multiline
+/save ${step4_log}
+
+# 5. Summarize using target_model
+/echo "Running final summary using ${target_model} model..."
+
+
+# Load each step's output log into a Chatybot file bank
+/filebank1 ${step1_log}
+/filebank2 ${step2_log}
+/filebank3 ${step3_log}
+/filebank4 ${step4_log}
+
+# Send the consolidated prompt to target_model
+/multiline
+Please analyze and summarize the following execution outputs for the branches of the git_stress repository:
+
+=== Step 1: blockchain-non-oo Analysis ===
+${filebank1}
+
+=== Step 2: blockchain-oo Analysis ===
+${filebank2}
+
+=== Step 3: blockchain-non-oo-generic Analysis ===
+${filebank3}
+
+=== Step 4: Comparison Summary ===
+${filebank4}
+;;
+
+# Save the final summary from target_model to the output log file
+/save ${output_log}
+
+/logging end
+/echo "Evaluation script completed. Output written to ${output_log}."

@@ -1,0 +1,208 @@
+<think>I have analyzed the code for both the non-OO and OO versions of the blockchain.
+
+**Non-OO Version (`blockchain-non-oo` branch):**
+- **Implementation:** Uses `record` types (`TBlock`, `TBlockchain`) and procedural functions.
+- **Key Components:**
+    - `TBlock`: A record containing `Index`, `Timestamp`, `Data`, `PreviousHash`, and `Hash`.
+    - `TBlockchain`: A record containing an array of `TBlock` and a `Size`.
+    - `CalculateBlockHash`: Computes the MD5 hash of a block.
+    - `CreateGenesisBlock`: Creates the first block.
+    - `InitializeBlockchain`: Initializes the blockchain with a genesis block.
+    - `AddBlock`: Appends a new block to the chain.
+    - `IsValidChain`: Validates the integrity of the chain (checks `PreviousHash` links). Note: The implementation has a commented-out hash verification, which is a known "flaw" for testing purposes.
+- **Usage:**
+    - Initialize: `InitializeBlockchain(var Chain: TBlockchain);`
+    - Add block: `AddBlock(var Chain: TBlockchain; const Data: String);`
+    - Validate: `IsValidChain(const Chain: TBlockchain): Boolean;`
+- **Build/Run:** Likely compiled with Free Pascal (`fpc`). The test file is `test_blockchain_non_oo.pas`.
+
+**OO Version (`blockchain-oo` branch):**
+- **Implementation:** Uses `class` types (`TBlock`, `TBlockchain`) and object-oriented principles.
+- **Key Components:**
+    - `TBlock`: A class with private fields and public properties (`Index`, `Timestamp`, `Data`, `PreviousHash`, `Hash`). It has a `CalculateHash` method.
+    - `TBlockchain`: A class that manages a `TBlockList` (a specialized `TFPGList<TBlock>`).
+    - `TBlockchain.Create`: Constructor that initializes the list and creates the genesis block.
+    - `TBlockchain.AddBlock`: Method to add a new block.
+    - `TBlockchain.IsValidChain`: Method to validate the chain. Note: Similar to the non-OO version, the link verification is commented out in the provided code for testing.
+    - `TBlockchain.CorruptBlockData`: A method specifically for testing, allowing modification of block data.
+- **Usage:**
+    - Initialize: `Chain := TBlockchain.Create;`
+    - Add block: `Chain.AddBlock('Data');`
+    - Validate: `Chain.IsValidChain;`
+    - Cleanup: `Chain.Free;`
+- **Build/Run:** Likely compiled with Free Pascal (`fpc`). The test file is `test_blockchain_oo.pas`.
+
+**Comparison:**
+- The OO version is more encapsulated and uses standard Pascal collections (`TFPGList`).
+- The OO version provides a cleaner interface for users (methods on the object).
+
+**Plan for the Guide:**
+1.  **Introduction:** Purpose of the repository (Pascal Blockchain Stress Test).
+2.  **Architecture Overview:** Explain the two approaches (Non-OO vs. OO).
+3.  **Non-OO Implementation:**
+    - Components (`TBlock`, `TBlockchain`).
+    - API (Functions).
+    - Sample Code.
+4.  **OO Implementation:**
+    - Components (`TBlock`, `TBlockchain`).
+    - API (Methods/Properties).
+    - Sample Code.
+5.  **Building and Running:** Instructions for using `fpc`.
+6.  **Key Interfaces & Integration:** How to use the library in another program.
+7.  **Sample Use Cases:** (Already covered in the code samples).
+
+I have enough information.</think>
+
+# Pascal Blockchain Stress Test: User Guide
+
+This repository provides a simple implementation of a blockchain library in Pascal (Free Pascal), designed to demonstrate two different programming paradigms: **Non-Object-Oriented (Procedural)** and **Object-Oriented (OO)**.
+
+The project is structured to allow developers to compare the record-based procedural approach with the class-based object-oriented approach.
+
+---
+
+## 1. Architecture Overview
+
+The repository contains two distinct implementations of a blockchain:
+
+*   **Non-OO Implementation (`blockchain-non-oo` branch):** Uses Pascal `record` types to represent blocks and the blockchain itself. State is managed through procedural functions that take the blockchain record as a `var` parameter.
+*   **OO Implementation (`blockchain-oo` branch):** Uses Pascal `class` types. The blockchain state is encapsulated within a `TBlockchain` object, and operations are performed via object methods. It utilizes the `fgl` (Free Pascal Generic Library) for managing the list of blocks.
+
+---
+
+## 2. Non-OO Implementation
+
+This version is suitable for low-level or memory-constrained environments where the overhead of objects might be undesirable.
+
+### Key Components
+
+*   **`TBlock` (Record):** Contains `Index`, `Timestamp`, `Data`, `PreviousHash`, and `Hash`.
+*   **`TBlockchain` (Record):** Contains an array of `TBlock` and the current `Size`.
+
+### API Reference
+
+| Function | Description |
+| :--- | :--- |
+| `InitializeBlockchain(var Chain: TBlockchain)` | Initializes a new blockchain with a Genesis Block. |
+| `AddBlock(var Chain: TBlockchain; const Data: String)` | Appends a new block with the provided data to the chain. |
+| `IsValidChain(const Chain: TBlockchain): Boolean` | Validates the integrity of the chain by checking the `PreviousHash` links. |
+
+### Sample Usage
+
+```pascal
+var
+  Chain: TBlockchain;
+begin
+  InitializeBlockchain(Chain);
+  AddBlock(Chain, 'Transaction: Alice sends 10 BTC to Bob');
+  
+  if IsValidChain(Chain) then
+    Writeln('Chain is valid')
+  else
+    Writeln('Chain is invalid');
+end;
+```
+
+---
+
+## 3. OO Implementation
+
+This version provides a modern, encapsulated interface, making it easier to integrate into larger Pascal applications.
+
+### Key Components
+
+*   **`TBlock` (Class):** Encapsulates block data with private fields and public properties (`Index`, `Timestamp`, `Data`, `PreviousHash`, `Hash`).
+*   **`TBlockchain` (Class):** Manages a `TBlockList` (a specialized `TFPGList<TBlock>`).
+
+### API Reference
+
+| Method / Property | Description |
+| :--- | :--- |
+| `constructor Create` | Initializes a new blockchain and creates the Genesis Block. |
+| `procedure AddBlock(const AData: String)` | Adds a new block to the chain. |
+| `function IsValidChain: Boolean` | Validates the integrity of the chain. |
+| `property Blocks: TBlockList` | Provides access to the list of blocks in the chain. |
+| `procedure CorruptBlockData(Index: Integer; const NewData: String)` | (Testing only) Allows manual modification of block data to test validation. |
+
+### Sample Usage
+
+```pascal
+var
+  Chain: TBlockchain;
+begin
+  Chain := TBlockchain.Create;
+  try
+    Chain.AddBlock('Transaction: Alice sends 10 BTC to Bob');
+    
+    if Chain.IsValidChain then
+      Writeln('Chain is valid')
+    else
+      Writeln('Chain is invalid');
+  finally
+    Chain.Free;
+  end;
+end;
+```
+
+---
+
+## 4. Building and Running
+
+The project is written for **Free Pascal (FPC)**.
+
+### Prerequisites
+*   [Free Pascal Compiler (FPC)](https://www.freepascal.org/) installed on your system.
+
+### Compilation
+
+To compile the non-OO test:
+```bash
+# Switch to the non-oo branch if necessary
+git checkout blockchain-non-oo
+fpc test_blockchain_non_oo.pas
+./.test_blockchain_non_oo
+```
+
+To compile the OO test:
+```bash
+# Switch to the oo branch if necessary
+git checkout blockchain-oo
+fpc test_blockchain_oo.pas
+./.test_blockchain_oo
+```
+
+---
+
+## 5. Integration Guide
+
+### Using the Library in Another Program
+
+To use this blockchain in your own Pascal project:
+
+1.  **Include the Source:** Copy the relevant `.pas` file (`blockchain_non_oo.pas` or `blockchain_oo.pas`) into your project directory.
+2.  **Add to Uses Clause:** Add the unit name to your `uses` clause.
+3.  **Dependencies:** 
+    *   For **Non-OO**, ensure `sysutils`, `md5`, and `dateutils` are available.
+    *   For **OO**, ensure `sysutils`, `md5`, `dateutils`, and `fgl` are available.
+
+### Example Integration (OO)
+
+```pascal
+program MyBlockchainApp;
+
+uses
+  sysutils,
+  blockchain_oo; // Your library
+
+var
+  MyChain: TBlockchain;
+begin
+  MyChain := TBlockchain.Create;
+  try
+    MyChain.AddBlock('Initial Deposit');
+    Writeln('Current Block Count: ', MyChain.Blocks.Count);
+  finally
+    MyChain.Free;
+  end;
+end.
+```

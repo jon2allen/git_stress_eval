@@ -1,0 +1,42 @@
+# chatdsl_repo_overview.chatdsl
+# Usage: /script chatdsl_repo_overview.chatdsl x="/Users/jon2allen/projects/git_stress" y="gemma4_openrouter" z="repo_overview.txt"
+
+# Parameter mapping and defaults
+if ${x} != "" then set target_repo = ${x}
+if ${target_repo} == "" then set target_repo = "/Users/jon2allen/projects/git_stress"
+
+if ${y} != "" then set target_model = ${y}
+if ${target_model} == "" then set target_model = "gemma4_openrouter"
+
+set eval_dir = "/Users/jon2allen/projects/git_stress_eval"
+
+set output_name = "repo_overview.txt"
+if ${z} != "" then set output_name = ${z}
+
+# If the user passed the full path of the default log, use it, otherwise prefix relative names with eval_dir
+if ${output_name} == "/Users/jon2allen/projects/git_stress_eval/repo_overview.txt" then set output_log = "/Users/jon2allen/projects/git_stress_eval/repo_overview.txt"
+if ${output_log} == "" then set output_log = "${eval_dir}/${output_name}"
+
+/echo "Generating overview of ${target_repo} using model ${target_model}..."
+/logging start
+/model ${target_model}
+/effort high
+/tool auto on
+/system You are an expert code analyst. Optimize for the fewest tool calls possible. Use read-only git commands (like 'git show <branch>:<file>' and 'git diff') to inspect files across branches rather than running 'git checkout'.
+/temp 0.3.
+/streaming on 
+
+/multiline
+Analyze the git repository at ${target_repo}. 
+
+Please provide a superficial and structural summary of the repository:
+1. List the files, active branch, and other available branches in the repository.
+2. Read the README or main configuration/source files to explain the core purpose, technology stack, and structure of the project.
+3. Identify how the branches differ structurally (what programming styles, paradigms, or architectures each branch implements).
+
+Accomplish this in as few tool calls as possible.
+;;
+/multiline
+/save ${output_log}
+/logging end
+/echo "Overview completed. Output saved to ${output_log}."

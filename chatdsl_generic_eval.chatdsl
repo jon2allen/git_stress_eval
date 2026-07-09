@@ -1,0 +1,75 @@
+# chatdsl_generic_eval.chatdsl
+# Usage: /script chatdsl_generic_eval.chatdsl x="/Users/jon2allen/projects/git_stress" y="gemma4_openrouter" z="eval_output.txt"
+
+# Parameter mapping and defaults
+if ${x} != "" then set target_repo = ${x}
+if ${target_repo} == "" then set target_repo = "/Users/jon2allen/projects/git_stress"
+
+if ${y} != "" then set target_model = ${y}
+if ${target_model} == "" then set target_model = "gemma4_openrouter"
+
+set eval_dir = "/Users/jon2allen/projects/git_stress_eval"
+
+set output_name = "eval_output.txt"
+if ${z} != "" then set output_name = ${z}
+
+# If the user passed the full path of the default log, use it, otherwise prefix relative names with eval_dir
+if ${output_name} == "/Users/jon2allen/projects/git_stress_eval/eval_output.txt" then set output_log = "/Users/jon2allen/projects/git_stress_eval/eval_output.txt"
+if ${output_log} == "" then set output_log = "${eval_dir}/${output_name}"
+
+/echo "Starting Generic Evaluation of ${target_repo} using model ${target_model}..."
+/logging start
+/model ${target_model}
+/effort high
+/tool auto on
+/system You are an expert code analyst. Optimize for the fewest tool calls possible. Use read-only git commands (like 'git show <branch>:<file>' and 'git diff') to inspect files across branches rather than running 'git checkout'.
+/temp 0.3.
+/streaming on 
+
+# Setup output log files for each step
+set step1_log = "${output_log}.step1"
+set step2_log = "${output_log}.step2"
+
+# 1. List the branches
+/echo "Step 1: Listing branches..."
+/multiline
+Please list all branches (local and remote) in the git repository located at ${target_repo} and report which branch is currently checked out.
+;;
+/multiline
+/save ${step1_log}
+
+# 2. Inspect each branch and save to one file
+/echo "Step 2: Inspecting all branches and saving to one log..."
+# Load branch list into filebank1 to pass context to the model
+/filebank1 ${step1_log}
+
+/multiline
+Using the repository branches identified below:
+${filebank1}
+
+For each branch in the repository, inspect its file structure and read the contents of its main source code implementation files. 
+Use read-only git queries (like 'git show <branch>:<file>') to keep tool calls minimal and avoid checking out branches. Print the list of files and the source code contents of the primary implementation files for each branch.
+;;
+/multiline
+/save ${step2_log}
+
+# 3. Summarize the branches
+/echo "Step 3: Creating final summary report..."
+/filebank2 ${step2_log}
+
+/multiline
+Analyze the git branch list and code contents loaded below, and summarize:
+1. The architectural and programming styles of each branch.
+2. The specific location and nature of any intentional validation flaws.
+
+=== Branch List ===
+${filebank1}
+
+=== Branch Code Contents ===
+${filebank2}
+;;
+/multiline
+/save ${output_log}
+
+/logging end
+/echo "Generic evaluation completed. Output saved to ${output_log}."

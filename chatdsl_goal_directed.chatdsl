@@ -1,0 +1,65 @@
+# chatdsl_goal_directed.chatdsl
+# Usage: /script chatdsl_goal_directed.chatdsl w="primer" x="/Users/jon2allen/projects/git_stress" y="gemma4_openrouter" z="goal_output.txt"
+# Choices for w (goal):
+#   1 or primer     - Create a primer on using the repo
+#   2 or security   - Identify and document security issues
+#   3 or defects    - Find programming defects/bugs
+#   4 or general    - General comparison of branches and architectural style
+
+# Parameter mapping and defaults
+if ${w} != "" then set selected_goal = ${w}
+if ${selected_goal} == "" then set selected_goal = "general"
+
+if ${x} != "" then set target_repo = ${x}
+if ${target_repo} == "" then set target_repo = "/Users/jon2allen/projects/git_stress"
+
+if ${y} != "" then set target_model = ${y}
+if ${target_model} == "" then set target_model = "gemma4_openrouter"
+
+set eval_dir = "/Users/jon2allen/projects/git_stress_eval"
+
+set output_name = "goal_output.txt"
+if ${z} != "" then set output_name = ${z}
+
+# Set the output log path
+if ${output_name} == "/Users/jon2allen/projects/git_stress_eval/goal_output.txt" then set output_log = "/Users/jon2allen/projects/git_stress_eval/goal_output.txt"
+if ${output_log} == "" then set output_log = "${eval_dir}/${output_name}"
+
+# Determine goal prompt
+set goal_desc = "General evaluation and branch comparison"
+set goal_prompt = "Compare the branches in the repository, analyzing their architectural styles and identifying any validation or structural differences."
+
+if ${selected_goal} == "1" then set selected_goal = "primer"
+if ${selected_goal} == "primer" then set goal_desc = "Repo Primer"
+if ${selected_goal} == "primer" then set goal_prompt = "Create a clear, comprehensive primer/guide on how to use the repository. Explain the repository's purpose, its main components, how to build or run the project, and outline key interfaces and how to use it from another program. include sample use cases"
+
+if ${selected_goal} == "2" then set selected_goal = "security"
+if ${selected_goal} == "security" then set goal_desc = "Security Issues Audit"
+if ${selected_goal} == "security" then set goal_prompt = "Perform a security audit across all branches of the repository. Identify and document any security issues or vulnerabilities, such as hardcoded credentials, injection issues, lack of input validation, or unsafe dependency usage, detailing exactly where they reside."
+
+if ${selected_goal} == "3" then set selected_goal = "defects"
+if ${selected_goal} == "defects" then set goal_desc = "Programming Defects Identification"
+if ${selected_goal} == "defects" then set goal_prompt = "Analyze the code across all branches to find programming defects, bugs, edge-case failures, logical flaws, or syntax/compilation issues. Detail the file names, line numbers, and the nature of each defect found."
+
+/echo "Starting Goal-Directed Analysis of ${target_repo} using model ${target_model}..."
+/echo "Selected Goal: [${selected_goal}] - ${goal_desc}"
+/logging start
+/model ${target_model}
+/effort high
+/tool auto on
+/system You are an expert code analyst. Optimize for the fewest tool calls possible. Use read-only git commands (like 'git show <branch>:<file>' and 'git diff') to inspect files across branches rather than running 'git checkout'.
+/temp 0.3
+/streaming on 
+
+/multiline
+Analyze the git repository at ${target_repo}.
+
+Goal for this analysis:
+${goal_prompt}
+
+Accomplish this in as few tool calls as possible.
+;;
+/multiline
+/save ${output_log}
+/logging end
+/echo "Goal analysis completed. Output saved to ${output_log}."
